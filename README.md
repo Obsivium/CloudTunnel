@@ -1,83 +1,48 @@
 # CloudTunnel
 
-![demo](demo.gif)
+A Linux command-line utility that runs a Playit.gg agent and updates an existing Cloudflare DNS SRV record when it detects tunnel output. Intended for local services such as Minecraft servers that need a domain pointing to a Playit tunnel.
 
-## 🚀 About the Project
+**Status: alpha (0.0.3).** Tunnel output parsing and DNS updates may require adjustment for your environment. This project is independent of Cloudflare and Playit.gg.
 
-Note: This project is still in the alpha stage. You may experience bugs, glitches, or unexpected behavior. Please report any issues on GitHub.
+![CloudTunnel terminal demo](demo.gif)
 
-**Disclaimer:** This project is an independent initiative and is not affiliated, associated, authorized, endorsed by, or in any way officially connected with Cloudflare or Playit.gg.
+## Requirements
 
-This script automates the setup of a **Playit.gg tunnel** for exposing a local server to the internet. Additionally, it updates **Cloudflare DNS records** to link a domain with the exposed Playit address. This is useful for services like **Minecraft servers**, game hosting, and other applications requiring external access.
+- Linux with Python 3.9 or later, `pip`, `venv`, and `wget`.
+- A Playit.gg account and a tunnel configured for your local service.
+- A Cloudflare-managed zone with an existing SRV record.
+- A Cloudflare API token with zone DNS read/edit access for that zone.
 
-## 📌 Features
-- **Automatic Playit Installation & Setup**
-- **Automatic Cloudflare DNS Updates**
-- **SRV Record Management for Minecraft**
-- **Real-time Monitoring of Playit Tunnel**
-- **Multi-Architecture Support (x86-64, ARM, etc.)**
+The architecture menu supports amd64, i686, armv7, and aarch64 binaries. The script downloads Playit agent **v0.15.26**; it does not automatically track newer releases.
 
-## 📋 Prerequisites
-Make sure you have:
-- A **Cloudflare** account with a domain.
-- A **Playit.gg** account.
-- Python 3 installed.
-- Linux system (Ubuntu/Debian recommended).
-- Installed dependencies: `requests` (install via `pip install requests`).
+## Setup
 
-## 🔧 Installation & Setup
-### 1️⃣ Clone the Repository
 ```sh
- git clone https://github.com/Obsivium/CloudTunnel.git
- cd CloudTunnel
+git clone https://github.com/Obsivium/CloudTunnel.git
+cd CloudTunnel
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install requests
+python main.py
 ```
 
-### 2️⃣ Run the Script
-```sh
-chmod +x main.py
-./main.py
-```
+On the first run:
 
-### 3️⃣ Provide Credentials
-- **Cloudflare Zone ID**: Found in Cloudflare Dashboard.
-- **Cloudflare API Token**: Needs DNS edit permissions.
-- **SRV Record Selection**: Choose the Minecraft (or other) SRV record.
+1. Enter the Cloudflare zone ID and API token.
+2. Select an existing SRV record from the returned records. The script does not create one.
+3. Select the system architecture.
+4. Complete the Playit account login when prompted. Configure the tunnel in Playit to match the service you intend to expose.
 
-The script will handle Playit installation, tunnel creation, and Cloudflare DNS updates.
+Subsequent runs reuse `credentials.txt` and the downloaded agent in the current directory. Run from the repository root.
 
-## 🛠 How It Works
-1. **Downloads and configures Playit** based on your system architecture.
-2. **Checks for existing Cloudflare DNS records** and updates them with the Playit public address.
-3. **Monitors Playit** for changes and applies them to Cloudflare automatically.
-4. **Provides a stable domain link** for your Playit tunnel.
+## Behavior and limitations
 
-## 🛑 Troubleshooting
-### Playit Not Generating an Address?
-- Run Playit manually:
-```sh
-./playit-linux-amd64
-```
-- Check logs for an exposed address.
+The script watches the agent's standard output for lines containing `=>`, extracts a target and port, and patches the selected SRV record. It depends on that output format and does not verify end-to-end connectivity. It does not configure your local game server or create arbitrary DNS records.
 
-### Cloudflare DNS Not Updating?
-- Make sure Cloudflare Proxy (⚡) is **disabled**.
-- Flush DNS Cache:
-```sh
-sudo systemd-resolve --flush-caches
-```
+If setup cannot find an SRV record, create one in Cloudflare and check the token's zone permissions. If DNS updates fail, inspect the HTTP response printed in the terminal. Verify the resulting SRV target and port in Cloudflare before relying on them.
 
-### Minecraft Server Shows "Unknown Host"?
-- Run:
-```sh
-nslookup mc.yourdomain.com
-```
-- If no result, check Cloudflare settings.
+`credentials.txt` contains the API token in plain text. Keep it private and out of version control. Restrict its permissions after creation, for example with `chmod 600 credentials.txt`.
 
-## 📜 License
-This project is licensed under the **GNU GENERAL PUBLIC LICENSE V3.0**.
+## License
 
-## ✉️ Support
-For issues or contributions, open a GitHub issue!
-
-**Author:** [Obsivium](https://github.com/Obsivium)
-
+[GNU GPL v3](LICENSE).
